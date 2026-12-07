@@ -1,6 +1,7 @@
 package com.project.mingle.Config;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -55,9 +56,9 @@ public class SecurityConfig {
     }
 
     @Bean
-    public CorsConfigurationSource corsConfigurationSource() {
+    public CorsConfigurationSource corsConfigurationSource(@Value("${cors.allowed-origins}") List<String> allowedOrigins) {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(List.of("http://localhost:3000"));
+        configuration.setAllowedOrigins(allowedOrigins);
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("*"));
         configuration.setAllowCredentials(true);
@@ -67,7 +68,7 @@ public class SecurityConfig {
         return source;
     }
     @Bean
-    public WebClient webClient() {
+    public WebClient webClient(@Value("${ai.server.base-url}") String aiServerBaseUrl) {
         // 50MB로 제한 증가 (50 * 1024 * 1024 바이트)
         final int MAX_SIZE_50MB = 50 * 1024 * 1024;
         // 1. ExchangeStrategies 빌더 생성
@@ -76,7 +77,7 @@ public class SecurityConfig {
                 .build();
         return WebClient.builder()
                 .exchangeStrategies(strategies)
-                .baseUrl("http://localhost:5000") // Python AI 서버 주소 및 포트
+                .baseUrl(aiServerBaseUrl) // Python AI 서버 주소 (.env 의 AI_SERVER_BASE_URL)
                 .build();
     }
 }

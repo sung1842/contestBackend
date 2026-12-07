@@ -38,5 +38,12 @@ out/
 # Google Cloud 키와 같은 민감한 정보 폴더 무시
 .credentials/
 
-#Secrets#
-application.properties
+### Secrets (절대 커밋 금지) ###
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+### 사용자 업로드 파일 (개인정보 가능) ###
+uploads/

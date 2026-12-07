@@ -6,6 +6,7 @@ import io.jsonwebtoken.security.Keys;
 import io.jsonwebtoken.io.Decoders; // Base64 디코딩을 위해 추가
 import java.security.Key;
 import java.util.Date;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import io.jsonwebtoken.Jws;
 import io.jsonwebtoken.Claims;
@@ -14,18 +15,24 @@ import io.jsonwebtoken.JwtException;
 @Component
 public class JwtTokenProvider {
 
-    // 🔑 Base64로 인코딩된 512비트(64바이트) 이상의 안전한 시크릿 키 문자열.
-    // Base64 유효 문자(a-z, A-Z, 0-9, +, /)와 패딩 문자('=')만 사용해야 합니다.
-    // 기존의 특수 문자('!', '@', '$')를 모두 제거하고 안전하게 변경했습니다.
-    private final String SECRET_KEY = "REMOVED_JWT_SECRET";
+    // JWT 서명 키와 만료 시간은 .env(→ application.properties)에서 주입받습니다. 코드에 직접 쓰지 마세요.
+    // JWT_SECRET: Base64 문자열, 디코딩 후 64바이트(512비트) 이상. 생성: openssl rand -base64 64
+    private final Key key;
+    private final long expirationMs;
 
-    // Base64 문자열을 바이트 배열로 디코딩하고, 이를 HMAC SHA512 알고리즘에 적합한 Key 객체로 변환합니다.
-    // 이 방식은 키 길이(512비트 이상)와 유효 문자열 문제를 동시에 해결합니다.
-    private final Key key = Keys.hmacShaKeyFor(Decoders.BASE64.decode(SECRET_KEY));
+    public JwtTokenProvider(
+            @Value("${jwt.secret}") String secret,
+            @Value("${jwt.expiration-ms:3600000}") long expirationMs) {
+        if (secret == null || secret.isBlank()) {
+            throw new IllegalStateException("JWT_SECRET 이 설정되지 않았습니다. .env 파일을 확인하세요.");
+        }
+        this.key = Keys.hmacShaKeyFor(Decoders.BASE64.decode(secret.trim()));
+        this.expirationMs = expirationMs;
+    }
 
     public String generateToken(String userId) {
         Date now = new Date();
-        Date expiryDate = new Date(now.getTime() + 3600000); // 1시간 유효 기간 (밀리초)
+        Date expiryDate = new Date(now.getTime() + expirationMs);
 
         return Jwts.builder()
                 .setSubject(userId)

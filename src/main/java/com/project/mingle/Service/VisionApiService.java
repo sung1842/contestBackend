@@ -4,6 +4,7 @@ import com.google.api.gax.core.FixedCredentialsProvider;
 import com.google.auth.oauth2.GoogleCredentials;
 import com.google.cloud.vision.v1.*;
 import com.google.protobuf.ByteString;
+import org.springframework.beans.factory.annotation.Value;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -29,9 +30,20 @@ public class VisionApiService {
         private final float score;
     }
 
-    public VisionApiService() throws IOException {
-        // --- 인증 정보 설정 (기존과 동일) ---
-        String credentialsPath = ".credentials/google-vision-key.json";
+    // Google Cloud 설정은 .env 에서 주입받습니다.
+    private final String projectId;
+    private final String location;
+    private final String productSetId;
+
+    public VisionApiService(
+            @Value("${google.vision.credentials-path}") String credentialsPath,
+            @Value("${google.vision.project-id}") String projectId,
+            @Value("${google.vision.location}") String location,
+            @Value("${google.vision.product-set-id}") String productSetId) throws IOException {
+        this.projectId = projectId;
+        this.location = location;
+        this.productSetId = productSetId;
+        // --- 인증 정보 설정 ---
         GoogleCredentials credentials = GoogleCredentials.fromStream(new FileInputStream(credentialsPath))
                 .createScoped(List.of("https://www.googleapis.com/auth/cloud-platform"));
 
@@ -55,12 +67,6 @@ public class VisionApiService {
 
         ByteString imgBytes = ByteString.copyFrom(file.getBytes());
         Image img = Image.newBuilder().setContent(imgBytes).build();
-
-        // --- 중요! ---
-        // 아래 값들은 나중에 Google Cloud Console에서 생성한 후 실제 값으로 변경해야 합니다.
-        String projectId = "your-gcp-project-id";      // 예: mingle-project-12345
-        String location = "asia-east1";                // 예: 상품 세트를 만든 위치
-        String productSetId = "your-product-set-id";   // 예: "sunglasses_set"
 
         ProductSetName productSetName = ProductSetName.of(projectId, location, productSetId);
 
